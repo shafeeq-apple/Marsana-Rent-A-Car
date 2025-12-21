@@ -61,6 +61,10 @@ export const metadata: Metadata = {
   },
 }
 
+import { Providers } from "@/components/providers"
+
+import { Toaster } from "@/components/ui/sonner"
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -70,7 +74,10 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${poppins.variable} ${cormorant.variable} ${tajawal.variable} ${cairo.variable} font-sans antialiased`}>
         <LanguageProvider>
-          {children}
+          <Providers>
+            {children}
+            <Toaster />
+          </Providers>
         </LanguageProvider>
         <Analytics />
       </body>
