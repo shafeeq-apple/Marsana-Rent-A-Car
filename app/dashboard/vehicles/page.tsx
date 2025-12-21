@@ -8,8 +8,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Plus, Car, AlertTriangle, CheckCircle } from "lucide-react"
+import { Plus, Car, AlertTriangle, CheckCircle, FileText } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { getDocumentStatus, getDocumentStatusColor } from "@/lib/vehicle-utils"
 
 // Mock data type
 type Vehicle = {
@@ -20,6 +22,10 @@ type Vehicle = {
   plateNumber: string
   status: "AVAILABLE" | "ON_RENT" | "MAINTENANCE" | "RETIRED"
   branch: string
+  documents: {
+    type: string
+    expiryDate: string
+  }[]
 }
 
 // Mock data
@@ -32,6 +38,10 @@ const mockVehicles: Vehicle[] = [
     plateNumber: "ABC-1234",
     status: "AVAILABLE",
     branch: "Main Branch",
+    documents: [
+      { type: "Registration", expiryDate: "2025-12-01" }, // Valid
+      { type: "Insurance", expiryDate: "2025-11-15" },
+    ]
   },
   {
     id: "2",
@@ -41,6 +51,10 @@ const mockVehicles: Vehicle[] = [
     plateNumber: "XYZ-9876",
     status: "ON_RENT",
     branch: "Airport",
+    documents: [
+      { type: "Registration", expiryDate: "2024-02-01" }, // Expired (mock date assumed past)
+      { type: "Insurance", expiryDate: "2025-06-01" },
+    ]
   },
   {
     id: "3",
@@ -50,6 +64,10 @@ const mockVehicles: Vehicle[] = [
     plateNumber: "KSA-5555",
     status: "MAINTENANCE",
     branch: "Main Branch",
+    documents: [
+      { type: "Registration", expiryDate: "2025-01-05" }, // Critical (assuming near future)
+      { type: "Insurance", expiryDate: "2025-12-31" },
+    ]
   },
 ]
 
@@ -70,9 +88,9 @@ export default function VehiclesPage() {
             <TableRow>
               <TableHead>Vehicle Info</TableHead>
               <TableHead>Plate Number</TableHead>
-              <TableHead>Year</TableHead>
               <TableHead>Branch</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Documents</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -82,11 +100,10 @@ export default function VehiclesPage() {
                 <TableCell className="font-medium">
                   <div className="flex items-center gap-2">
                     <Car className="h-4 w-4 text-muted-foreground" />
-                    {vehicle.make} {vehicle.model}
+                    {vehicle.make} {vehicle.model} <span className="text-xs text-muted-foreground">({vehicle.year})</span>
                   </div>
                 </TableCell>
                 <TableCell>{vehicle.plateNumber}</TableCell>
-                <TableCell>{vehicle.year}</TableCell>
                 <TableCell>{vehicle.branch}</TableCell>
                 <TableCell>
                   <Badge variant={
@@ -96,6 +113,31 @@ export default function VehiclesPage() {
                   }>
                     {vehicle.status}
                   </Badge>
+                </TableCell>
+                <TableCell>
+                    <div className="flex gap-2">
+                        <TooltipProvider>
+                            {vehicle.documents.map((doc, idx) => {
+                                const status = getDocumentStatus(doc.expiryDate)
+                                const colorClass = getDocumentStatusColor(status)
+                                
+                                return (
+                                    <Tooltip key={idx}>
+                                        <TooltipTrigger>
+                                            <div className={`p-1.5 rounded-md border ${colorClass}`}>
+                                                <FileText className="h-4 w-4" />
+                                            </div>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p className="font-semibold">{doc.type}</p>
+                                            <p className="text-xs">Expires: {doc.expiryDate}</p>
+                                            <p className="text-xs font-bold mt-1">{status}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                )
+                            })}
+                        </TooltipProvider>
+                    </div>
                 </TableCell>
                 <TableCell className="text-right">
                   <Button variant="ghost" size="sm">Edit</Button>
